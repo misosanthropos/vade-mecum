@@ -1,0 +1,16 @@
+{"nome":"TJSP · Escrevente Técnico Judiciário","sub":"Edital nº 02/2025 · Anexo VI","itens":[
+{"law":"cp","r":"293..305;307;308;311-A;312..317;319..333;336;337;339..347;357;359"},
+{"law":"cpp","r":"251..258;261..267;274;351..372;394..497;531..538;541..548;574..667"},
+{"law":"l9099","r":"3..19;60..83;88;89"},
+{"law":"cpc","r":"144..155;188..275;294..311;318..538;994..1026"},
+{"law":"l12153","r":"*"},
+{"law":"cf","r":"5..16;37..41;92"},
+{"law":"l10261","r":"1..86;171..175;239..323","imp":{"nome":"Estatuto dos Funcionários Públicos Civis de SP","sigla":"Lei 10.261","ref":"Lei estadual nº 10.261/1968","url":"https://www.al.sp.gov.br/repositorio/legislacao/lei/1968/lei-10261-28.10.1968.html"}},
+{"law":"l8429","r":"*"},
+{"law":"lc1111","r":"*","imp":{"nome":"Plano de Cargos e Carreiras do TJSP","sigla":"LC 1.111","ref":"Lei Complementar estadual nº 1.111/2010","url":"https://www.al.sp.gov.br/repositorio/legislacao/lei.complementar/2010/lei.complementar-1111-25.05.2010.html"}},
+{"law":"res850","r":"*","imp":{"nome":"Teletrabalho no TJSP","sigla":"Res. 850","ref":"Resolução TJSP nº 850/2021","url":"https://esaj.tjsp.jus.br/gcn-frontend-vue/legislacao/find/196070"}},
+{"law":"res963","r":"*","imp":{"nome":"Sistema eproc no TJSP","sigla":"Res. 963","ref":"Resolução TJSP nº 963/2025","url":"https://esaj.tjsp.jus.br/gcn-frontend-vue/legislacao/find/229313"}},
+{"law":"ritjsp","r":"*","imp":{"nome":"Regimento Interno do TJSP","sigla":"RITJSP","ref":"Regimento Interno do Tribunal de Justiça","url":"https://www.tjsp.jus.br/Download/Portal/Biblioteca/Biblioteca/Legislacao/RegimentoInternoTJSP.pdf"}},
+{"law":"nscgj","r":"*","nota":"Só as seções do Tomo I citadas no edital: Cap. II, Seç. I (subs. I e II); Cap. III, Seç. I, II, V a VII, VIII (subs. I a III) e IX a XIX; Cap. XI, Seç. I a VII.","imp":{"nome":"Normas da Corregedoria Geral da Justiça","sigla":"NSCGJ","ref":"Normas de Serviço da CGJ · Tomo I","url":"https://www.tjsp.jus.br/Corregedoria/Comunicados/NormasJudiciais"}},
+{"law":"l13146","r":"1..13;34..38","nota":"Cai em Atualidades (Bloco III)."}
+]}

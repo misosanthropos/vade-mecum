@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2a2a2e">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Vade Mecum de Estudo</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header id="tabbar">
+    <button class="rb" id="bMenu" aria-label="Menu"></button>
+    <div id="tabs"></div>
+    <button class="rb" id="bPlus" aria-label="Abrir outra lei"></button>
+  </header>
+
+  <main>
+    <section class="view" id="v-home" hidden></section>
+    <section class="view" id="v-lista" hidden></section>
+    <section class="view" id="v-texto" hidden></section>
+    <section class="view full" id="v-pdf" hidden></section>
+  </main>
+
+  <nav id="fbar" hidden>
+    <div class="pill3">
+      <button class="rb on" id="fMenu" aria-label="Comandos"></button>
+      <button class="rb" id="fFav" aria-label="Favoritos"></button>
+      <button class="rb" id="fHist" aria-label="Histórico"></button>
+    </div>
+    <button class="rb wide" id="fPdf">PDF</button>
+  </nav>
+
+  <div id="selbar" hidden></div>
+  <div id="player" hidden></div>
+  <div id="toast"></div>
+  <div id="scrim" hidden></div>
+  <aside id="drawer" hidden></aside>
+  <div id="sheet" hidden><div id="sheetIn"></div></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
