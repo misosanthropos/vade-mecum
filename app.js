@@ -18,8 +18,9 @@ const DOT=['#e8c53a','#4fb8cc','#a874e6','#52b45f','#e8933a','#e05d5d','#35c29a'
 
 /* ---------- estado ---------- */
 const KEY='vm2';
-const def=()=>({theme:'dark',fs:18,hidech:false,tabs:[],tabv:{},favLaws:[],hist:[],last:null,lastBy:{},m:{},leg:{},impMeta:[],pdf:{},hint:1,filt:'all'});
+const def=()=>({theme:'dark',fs:16,hidech:false,tabs:[],tabv:{},favLaws:[],hist:[],last:null,lastBy:{},m:{},leg:{},impMeta:[],pdf:{},hint:1,filt:'all',edSel:'',v3:0});
 let S;try{S=Object.assign(def(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=def()}
+if(!S.v3){S.v3=1;if(S.fs>16)S.fs=16}
 const stOf=id=>{const o=(S.m[id]||={});for(const k of['hl','tn','an','fav','lido'])o[k]||={};return o};
 let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(flush,250)};
 function flush(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Sem espaço para salvar')}}
@@ -29,13 +30,18 @@ const impPut=(id,L)=>{try{localStorage.setItem('vm2-imp-'+id,JSON.stringify(L));
 function applyTheme(){document.documentElement.dataset.theme=S.theme;document.documentElement.style.setProperty('--fs',S.fs+'px');const t=getComputedStyle(document.documentElement).getPropertyValue('--bar').trim();$('meta[name=theme-color]').content=t||'#2a2a2e'}
 
 /* ---------- edital e leis ---------- */
-let ED={itens:[]},IDX=[];
-const edItem=id=>ED.itens.find(i=>i.law===id);
-function inEdK(id,k){const it=edItem(id);if(!it||k.includes(':'))return false;if(it.r==='*')return true;const b=parseInt(k,10);return it.r.split(';').some(t=>{if(t.includes('..')){const[x,y]=t.split('..').map(Number);return b>=x&&b<=y}return t===k})}
+let EDS=[],IDX=[];
+const edSelOf=id=>{const c=EDS.filter(e=>e.itens.some(i=>i.law===id));return c.find(e=>e.id===S.edSel)||c[0]||null};
+const edItem=id=>{const e=edSelOf(id);return e?e.itens.find(i=>i.law===id):null};
+const edAny=id=>EDS.some(e=>e.itens.some(i=>i.law===id));
+function inEdK(id,k){const it=edItem(id);if(!it||k.includes(':'))return false;if(it.r==='*')return true;const b=parseInt(k,10);return it.r.split(';').some(t=>{if(t.includes('..')){const[x,y]=t.split('..').map(Number);return b>=x&&b<=y}return t===k||t===String(b)&&k===String(b)})}
+const edN=m=>{if(m.eds){const e=edSelOf(m.id);return e?m.eds[e.id]||0:0}return m.ed||0};
+function reEd(){for(const id in cache)cache[id].arts.forEach(a=>{a.ed=inEdK(id,a.k)})}
 const rangeTxt=r=>r==='*'?'Lei inteira':'Arts. '+r.replaceAll('..','–').replaceAll(';',', ');
 const metaOf=id=>IDX.find(x=>x.id===id)||S.impMeta.find(x=>x.id===id);
 const allMeta=()=>[...IDX,...S.impMeta.filter(m=>impGet(m.id))];
-const tipoOf=m=>m.id==='cf'?'Constituição':['cp','cpp','cpc'].includes(m.id)?'Códigos':IDX.includes(m)?'Leis':'Importadas';
+const TIPC={'Constituição':'#34a46f','Códigos':'#4a8df0','Leis':'#e8903a','Importadas':'#9a7de0'};
+const tipoOf=m=>['cf','ces'].includes(m.id)?'Constituição':['cp','cpp','cpc','cpm','cppm','ctb'].includes(m.id)?'Códigos':IDX.includes(m)?'Leis':'Importadas';
 const CF_EMENTA='Nós, representantes do povo brasileiro, reunidos em Assembleia Nacional Constituinte para instituir um Estado Democrático, destinado a assegurar o exercício dos direitos sociais e individuais, a liberdade, a segurança, o bem-estar, o desenvolvimento, a igualdade e a justiça como valores supremos de uma sociedade fraterna, pluralista e sem preconceitos, fundada na harmonia social e comprometida, na ordem interna e internacional, com a solução pacífica das controvérsias, promulgamos, sob a proteção de Deus, a seguinte CONSTITUIÇÃO DA REPÚBLICA FEDERATIVA DO BRASIL.';
 const cache={};
 async function getLaw(id){
@@ -157,31 +163,50 @@ function closeDrawer(){$('#drawer').hidden=true;$('#scrim').hidden=true}
 $('#scrim').onclick=closeDrawer;
 $('#drawer').addEventListener('click',e=>{
   const b=e.target.closest('[data-d]');if(!b)return;const a=b.dataset.d;closeDrawer();
-  if(a==='/')nav('/');else if(a==='fav')openMarc('fav');else if(a==='marc')openMarc('hl');else if(a==='edital'){nav('/');setTimeout(()=>$('#edCard')&&$('#edCard').scrollIntoView(),150)}
+  if(a==='/')nav('/');else if(a==='fav')openMarc('fav');else if(a==='marc')openMarc('hl');else if(a==='edital'){homeFold='';nav('/')}
   else if(a==='ver')openLook();else if(a==='imp')openImport(null);else if(a==='bak')openBackup();else if(a==='sobre')openAbout();
 });
 
 /* ---------- início ---------- */
-let homeTipo='Todas',homeQ='';
+let homeTipo='Todas',homeQ='',homeFold='';
+const edCurto=e=>e.curto||e.id.toUpperCase();
+const FOLDER='<svg viewBox="0 0 24 24" class="f" style="color:#f2c14e"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+function lawStrip(id,c){const st=S.m[id],u=new Set();if(st&&st.hl)for(const k in st.hl)for(const h of st.hl[k])if(/^c\d+$/.test(h[2]))u.add(+h[2].slice(1));
+  const a=[...u].sort((x,y)=>x-y);return `<i class="strip">${a.length?a.map(i=>`<u style="background:${DOT[i]}"></u>`).join(''):`<u style="background:${c};opacity:.4"></u>`}</i>`}
+const hasLaw=id=>IDX.some(x=>x.id===id)||!!impGet(id);
+function edProg(e){let tot=0,lid=0;const rows=e.itens.map(it=>{const m=metaOf(it.law);const has=!!m&&hasLaw(it.law);const n=has?(m.eds?m.eds[e.id]||0:m.ed||0):0;const st=S.m[it.law]||{};
+  let l=0;if(has){const keys=Object.keys(st.lido||{});const sv=S.edSel;S.edSel=e.id;l=keys.filter(k=>inEdK(it.law,k)).length;S.edSel=sv;tot+=n;lid+=Math.min(l,n)}return{it,has,n,l:Math.min(l,n),m}});
+  return{rows,tot,lid,pct:tot?Math.round(lid/tot*100):0}}
+function lawCard(m,x){const c=TIPC[tipoOf(m)]||'#888';const eds=EDS.filter(e=>e.itens.some(i=>i.law===m.id));
+  const chips=eds.map(e=>`<em>${esc(edCurto(e))}${m.eds?' '+(m.eds[e.id]||0):''}</em>`).join('');
+  return `<button class="lw" style="--c:${c}" data-go="${esc(pathLaw(m.id))}"${x&&x.ed?` data-ed="${x.ed}"`:''}><span class="ab">${esc(m.sigla||m.nome.slice(0,4))}</span><span class="gr"><b>${esc(m.nome)}</b><small>${esc(m.ref||'')} · ${m.arts} arts${x&&x.sub?' · '+esc(x.sub):''}</small></span><span class="bd">${chips}${S.favLaws.includes(m.id)?icStarF:''}</span>${lawStrip(m.id,c)}</button>`}
 function renderHome(){
   const v=views.home;const all=allMeta();
+  if(homeFold){const e=EDS.find(x=>x.id===homeFold);if(e)return renderFolder(v,e);homeFold=''}
   const last=S.last&&metaOf(S.last.law);
-  const tipos=['Todas','Favoritas',...[...new Set(all.map(tipoOf))]];
+  const tipos=['Todas','Favoritas',...Object.keys(TIPC).filter(t=>all.some(m=>tipoOf(m)===t))];
   const q=norm(homeQ);
   const list=all.filter(m=>(homeTipo==='Todas'||(homeTipo==='Favoritas'?S.favLaws.includes(m.id):tipoOf(m)===homeTipo))&&(!q||norm(m.nome+' '+m.sigla+' '+m.ref).includes(q)));
-  let tot=0,lid=0;const rows=ED.itens.map(it=>{const m=metaOf(it.law);const has=!!m&&(IDX.some(x=>x.id===it.law)||!!impGet(it.law));const n=has?m.ed||0:0;const st=S.m[it.law]||{};const l=has?Object.keys(st.lido||{}).filter(k=>inEdK(it.law,k)).length:0;if(has){tot+=n;lid+=Math.min(l,n)}return{it,has,n,l:Math.min(l,n),m}});
-  const pct=tot?Math.round(lid/tot*100):0;
-  v.innerHTML=`<label class="search">${ic('search')}<input id="hq" type="search" placeholder="Pesquisar leis" value="${esc(homeQ)}" autocomplete="off"><button class="gl" id="hqg" aria-label="Buscar no texto das leis" style="color:var(--acc);font-size:14px;font-weight:500;white-space:nowrap">No texto</button></label>
-  <div class="chips" id="hchips">${tipos.map(t=>`<button class="chip${t===homeTipo?' on':''}" data-t="${t}">${t}</button>`).join('')}</div>
-  ${last&&!homeQ?`<button class="item" data-go="${esc(pathLaw(S.last.law,S.last.k))}"><span class="gr">Continuar lendo<small>${esc(last.nome)} · Art. ${esc(S.last.k.replace(':',' '))}</small></span><span class="bd">${ic('back').replace('<svg','<svg style="transform:rotate(180deg)"')}</span></button>`.replace('class="item"','class="item" style="margin:6px 16px;width:calc(100% - 32px);border-color:var(--acc)"'):''}
-  ${ED.itens.length&&!homeQ&&(homeTipo==='Todas')?`<div class="card" id="edCard"><h3>${esc(ED.nome||'Meu edital')}</h3><div class="sub">${esc(ED.sub||'')}</div><div style="display:flex;align-items:baseline;gap:8px;margin-top:10px"><b style="font-size:34px;color:var(--ink2)">${pct}%</b><span class="sub">dos artigos cobrados já lidos (${lid} de ${tot})</span></div><div class="bar"><i style="width:${pct}%"></i></div>
-   ${rows.map(r=>`<div class="sw" style="font-size:15px"><span style="flex:1"><b style="color:var(--ink2);font-weight:500">${esc(r.has?r.m.nome:r.it.imp.nome)}</b><br><span class="sub">${esc(rangeTxt(r.it.r))}${r.it.nota?' · '+esc(r.it.nota):''}</span></span>${r.has?`<span class="sub" style="text-align:right">${r.l}/${r.n}<br><a data-go="${esc(pathLaw(r.it.law))}" style="color:var(--acc);cursor:pointer">abrir</a></span>`:`<button class="btn" data-imp="${r.it.law}" style="height:36px;padding:0 14px">Importar</button>`}</div>`).join('')}</div>`:''}
-  <div class="list">${list.map(m=>`<button class="item" data-go="${esc(pathLaw(m.id))}"><span class="gr">${esc(m.nome)}<small>${esc(m.ref||'')} · ${m.arts} artigos${m.ed?' · '+m.ed+' no edital':''}</small></span><span class="bd">${S.favLaws.includes(m.id)?icStarF:''}</span></button>`).join('')||'<p class="empty">Nenhuma lei encontrada.</p>'}</div>
-  <div class="row" style="padding:0 16px"><button class="btn" id="hImp">${'+ Importar lei'}</button></div>`;
+  const showF=!q&&(homeTipo==='Todas'||homeTipo==='Favoritas');
+  v.innerHTML=`<div class="home-top"><label class="search">${ic('search')}<input id="hq" type="search" placeholder="Pesquisar leis" value="${esc(homeQ)}" autocomplete="off"><button class="gl" id="hqg" aria-label="Buscar no texto das leis">No texto</button></label></div>
+  <div class="chips" id="hchips">${tipos.map(t=>`<button class="chip${t===homeTipo?' on':''}" data-t="${t}"${TIPC[t]?` style="--c:${TIPC[t]}"`:''}>${t}</button>`).join('')}</div>
+  ${last&&!homeQ?`<button class="cont" data-go="${esc(pathLaw(S.last.law,S.last.k))}">${ic('book')}<span class="gr"><b>Continuar lendo</b><small>${esc(last.nome)} · Art. ${esc(S.last.k.replace(':',' '))}</small></span>${ic('back').replace('<svg','<svg style="transform:rotate(180deg)"')}</button>`:''}
+  ${showF&&EDS.length?`<div class="hdr">Pastas</div><div class="list">${EDS.map(e=>{const g=edProg(e);return `<button class="fold" data-fold="${e.id}">${FOLDER}<span class="gr"><b>${esc(e.nome)}</b><small>${esc(e.sub||'')} · ${g.lid}/${g.tot} lidos</small></span><span class="pc">${g.pct}%</span><i class="pb"><u style="width:${g.pct}%"></u></i></button>`}).join('')}</div>`:''}
+  <div class="hdr">${homeTipo==='Todas'?'Leis':homeTipo}</div><div class="list">${list.map(m=>lawCard(m)).join('')||'<p class="empty">Nenhuma lei encontrada.</p>'}</div>
+  <div class="row" style="padding:4px 12px"><button class="btn" id="hImp">+ Importar lei</button></div>`;
+}
+function renderFolder(v,e){
+  const g=edProg(e);
+  v.innerHTML=`<div class="tool"><button class="rb" id="hBack" aria-label="Voltar">${ic('back')}</button><div class="ttl">${FOLDER}<span>${esc(e.nome)}</span></div></div>
+  <div class="card" id="edCard"><div class="sub">${esc(e.sub||'')}</div><div style="display:flex;align-items:baseline;gap:8px;margin-top:6px"><b style="font-size:26px;color:var(--ink2)">${g.pct}%</b><span class="sub">dos artigos cobrados já lidos (${g.lid} de ${g.tot})</span></div><div class="bar"><i style="width:${g.pct}%"></i></div></div>
+  <div class="list">${g.rows.map(r=>r.has?lawCard(r.m,{ed:e.id,sub:rangeTxt(r.it.r)+' · '+r.l+'/'+r.n+' lidos'}):`<div class="lw off" style="--c:#888"><span class="ab">${esc(r.it.imp.sigla)}</span><span class="gr"><b>${esc(r.it.imp.nome)}</b><small>${esc(rangeTxt(r.it.r))}${r.it.nota?' · '+esc(r.it.nota):''}</small></span><button class="btn sm" data-imp="${r.it.law}">Importar</button></div>`).join('')}</div>
+  ${e.itens.some(i=>i.nota&&hasLaw(i.law))?`<div class="hdr">Recorte do edital</div><div class="list">${e.itens.filter(i=>i.nota&&hasLaw(i.law)).map(i=>`<p class="sub" style="margin:4px 4px"><b style="color:var(--ink2);font-weight:500">${esc((metaOf(i.law)||{}).sigla||i.law)}:</b> ${esc(i.nota)}</p>`).join('')}</div>`:''}`;
 }
 views.home.addEventListener('input',e=>{if(e.target.id==='hq'){homeQ=e.target.value;const p=e.target.selectionStart;renderHome();const i=$('#hq');i.focus();i.setSelectionRange(p,p)}});
 views.home.addEventListener('click',e=>{
-  const g=e.target.closest('[data-go]');if(g){nav(g.dataset.go);return}
+  const fo=e.target.closest('[data-fold]');if(fo){homeFold=fo.dataset.fold;renderHome();scrollTo(0,0);return}
+  if(e.target.closest('#hBack')){homeFold='';renderHome();return}
+  const g=e.target.closest('[data-go]');if(g){if(g.dataset.ed&&S.edSel!==g.dataset.ed){S.edSel=g.dataset.ed;save();reEd()}nav(g.dataset.go);return}
   const c=e.target.closest('#hchips .chip');if(c){homeTipo=c.dataset.t;renderHome();return}
   const im=e.target.closest('[data-imp]');if(im){openImport(im.dataset.imp);return}
   if(e.target.closest('#hImp'))openImport(null);
@@ -203,22 +228,22 @@ const filtOk=(L,a)=>{const st=stOf(L.id),k=a.k,f=S.filt;
 const FILT={all:'Todos os artigos',ed:'Só os do edital',nl:'Não lidos',fv:'Favoritos',mk:'Com marcações ou notas'};
 function badges(L,a){const st=stOf(L.id),k=a.k;let b='';
   if(a.ed)b+='<span class="ed" title="No edital"></span>';
-  const c=(st.hl[k]||[]).find(h=>/^c\d+$/.test(h[2]));if(c)b+=`<span class="mk" style="background:${DOT[+c[2].slice(1)]}"></span>`;
   if(st.an[k]||(st.tn[k]||[]).length)b+=ic('pen');
   if(st.fav[k])b+=icStarF;if(st.lido[k])b+=ic('check');return b}
+function artStrip(L,a){const u=[...new Set((stOf(L.id).hl[a.k]||[]).filter(h=>/^c\d+$/.test(h[2])).map(h=>+h[2].slice(1)))].sort((x,y)=>x-y);return u.length?`<i class="strip">${u.map(i=>`<u style="background:${DOT[i]}"></u>`).join('')}</i>`:''}
 function renderLista(){
   const L=cur,v=views.lista;const fav=S.favLaws.includes(L.id);
   const fq=S.fq?norm(S.fq).replace(/\s/g,''):'';
   const items=L.itens.filter(x=>x.t==='h'||filtOk(L,x)).filter(x=>x.t==='a'?(!fq||norm(x.k).replace(/[:\-]/g,'').startsWith(fq.replace(/[:\-]/g,''))):true);
   const arts=items.filter(x=>x.t==='a');
   let body;
-  if(listaMode==='lista')body=`<div class="list">${(S.filt==='all'&&!fq)?`<button class="item" data-k="">Ementa</button>`:''}${arts.map(a=>`<button class="item${stOf(L.id).lido[a.k]?' lido':''}" data-k="${esc(a.k)}"><span class="gr">${esc(artLabel(a))}</span><span class="bd">${badges(L,a)}</span></button>`).join('')||'<p class="empty">Nenhum artigo neste filtro.</p>'}</div>`;
+  if(listaMode==='lista')body=`<div class="list">${(S.filt==='all'&&!fq)?`<button class="item" data-k="">Ementa</button>`:''}${arts.map(a=>`<button class="item${stOf(L.id).lido[a.k]?' lido':''}" data-k="${esc(a.k)}"><span class="gr">${esc(artLabel(a))}</span><span class="bd">${badges(L,a)}</span>${artStrip(L,a)}</button>`).join('')||'<p class="empty">Nenhum artigo neste filtro.</p>'}</div>`;
   else{
     const rows=[];items.forEach((x,ix)=>{if(x.t==='h'){rows.push({h:1,x})}else rows.push({a:1,x})});
     // remove títulos sem artigos visíveis abaixo
     const keep=rows.map(()=>false);const acc={};
     for(let i=rows.length-1;i>=0;i--){const r=rows[i];if(r.a){keep[i]=true;for(let j=0;j<6;j++)acc[j]=1}else{const lv=r.x.v;keep[i]=!!acc[lv];for(let j=lv;j<6;j++)acc[j]=0;if(keep[i])acc[lv]=0}}
-    body=`<div class="tree" id="tree"><div class="tr"><button class="item" data-k="">Ementa</button></div>${rows.map((r,i)=>{if(!keep[i])return'';if(r.h){const m=r.x.x.split(/\s+[—–]\s+/);return`<div class="tr h" data-lv="${r.x.v}"><button class="item" data-hd="${r.x.i}"><span class="gr"><b>${esc(m[0])}</b>${esc(m.slice(1).join(' — '))}</span></button></div>`}return`<div class="tr a" data-lv="9"><button class="item${stOf(L.id).lido[r.x.k]?' lido':''}" data-k="${esc(r.x.k)}"><span class="gr">${esc(artLabel(r.x))}</span><span class="bd">${badges(L,r.x)}</span></button></div>`}).join('')}</div>`;
+    body=`<div class="tree" id="tree"><div class="tr"><button class="item" data-k="">Ementa</button></div>${rows.map((r,i)=>{if(!keep[i])return'';if(r.h){const m=r.x.x.split(/\s+[—–]\s+/);return`<div class="tr h" data-lv="${r.x.v}"><button class="item" data-hd="${r.x.i}"><span class="gr"><b>${esc(m[0])}</b>${esc(m.slice(1).join(' — '))}</span></button></div>`}return`<div class="tr a" data-lv="9"><button class="item${stOf(L.id).lido[r.x.k]?' lido':''}" data-k="${esc(r.x.k)}"><span class="gr">${esc(artLabel(r.x))}</span><span class="bd">${badges(L,r.x)}</span>${artStrip(L,r.x)}</button></div>`}).join('')}</div>`;
   }
   v.innerHTML=`<div class="tool"><button class="rb" id="lBack" aria-label="Voltar">${ic('back')}</button>
    <div class="grp"><button class="rb${listaMode==='lista'?' on':''}" data-lm="lista" aria-label="Lista">${ic('list')}</button><button class="rb${listaMode==='arvore'?' on':''}" data-lm="arvore" aria-label="Índice">${ic('tree')}</button></div>
@@ -252,9 +277,10 @@ function openFilter(){
   const cnt=f=>{const sv=S.filt;S.filt=f;const n=cur.arts.filter(a=>filtOk(cur,a)).length;S.filt=sv;return n};
   const opts=Object.keys(FILT).filter(f=>f!=='ed'||edItem(cur.id));
   sheet(`<h2>Filtrar artigos</h2>${opts.map(f=>`<button class="mi" data-f="${f}" style="padding-left:4px">${ic(S.filt===f?'check':'list')}<span style="flex:1">${FILT[f]}</span><span class="sub">${cnt(f)}</span></button>`).join('')}
+   ${(()=>{const eds=EDS.filter(e=>e.itens.some(i=>i.law===cur.id));const cs=edSelOf(cur.id);return eds.length>1?`<label>Edital considerado</label><div class="seg" id="edSeg">${eds.map(e=>`<button data-e="${e.id}" class="${cs&&cs.id===e.id?'on':''}" style="flex:1">${esc(edCurto(e))}</button>`).join('')}</div>`:''})()}
    <label>Ir para o artigo</label><input type="search" id="fq" inputmode="text" placeholder="Ex.: 312 ou 311-A" value="${esc(S.fq||'')}">
    <div class="row"><button class="btn pri" id="fOk">Aplicar</button><button class="btn" id="fClr">Limpar</button></div>`,el=>{
-    el.onclick=e=>{const b=e.target.closest('[data-f]');if(b){S.filt=b.dataset.f;save();closeSheet();renderLista()}
+    el.onclick=e=>{const eb=e.target.closest('[data-e]');if(eb){S.edSel=eb.dataset.e;save();reEd();closeSheet();renderLista();return}const b=e.target.closest('[data-f]');if(b){S.filt=b.dataset.f;save();closeSheet();renderLista()}
       if(e.target.id==='fOk'){S.fq=$('#fq',el).value.trim();save();closeSheet();renderLista()}
       if(e.target.id==='fClr'){S.fq='';S.filt='all';save();closeSheet();renderLista()}};
   });
@@ -587,6 +613,6 @@ window.VM={snip,get S(){return S},save,getLaw,metaOf,stOf,COLORS,DOT,CHRE,artLab
 /* ---------- início ---------- */
 applyTheme();
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-Promise.all([fetch('data/index.json').then(r=>r.json()),fetch('data/edital.json').then(r=>r.json())]).then(([i,e])=>{IDX=i;ED=e;route()}).catch(()=>{views.home.hidden=false;views.home.innerHTML='<p class="empty">Não consegui carregar as leis. Verifique a conexão.</p>'});
+Promise.all([fetch('data/index.json').then(r=>r.json()),fetch('data/edital.json').then(r=>r.json())]).then(([i,e])=>{IDX=i;EDS=e.editais||[Object.assign({id:'tjsp'},e)];route()}).catch(()=>{views.home.hidden=false;views.home.innerHTML='<p class="empty">Não consegui carregar as leis. Verifique a conexão.</p>'});
 updPlayer();renderTabs();
 })();
