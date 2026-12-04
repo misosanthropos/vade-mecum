@@ -41,6 +41,8 @@ function screen(view,L){
   const usedC=new Set();Object.values(st.hl).forEach(a=>a.forEach(h=>/^c\d+$/.test(h[2])&&usedC.add(+h[2].slice(1))));
   const sel=()=>o.scope==='todos'?L.arts.length:o.scope==='marc'?withMk:o.pick.length;
   const render=()=>{
+    const sy=view.scrollTop,mx=(view.querySelector('#mods')||{}).scrollLeft||0;draw();view.scrollTop=sy;const mm=view.querySelector('#mods');if(mm)mm.scrollLeft=mx;};
+  const draw=()=>{
     const md=MODELS.find(m=>m[0]===o.model);
     view.innerHTML=`<div class="ph"><button class="rb" id="pX" aria-label="Fechar">${ic('x')}</button><h1>Exportar em PDF</h1></div>
     <div class="sec">Modelo</div><div class="grpc" style="padding:0 0 8px"><div class="models" id="mods">${MODELS.map(([id,n])=>`<button class="mdl${id===o.model?' on':''}" data-m="${id}">${thumb(id)}${n}</button>`).join('')}</div><p class="hint" style="margin:6px 18px 8px">${esc(md[2])}</p></div>
